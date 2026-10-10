@@ -9,7 +9,10 @@
 #include <sys/mman.h>
 typedef int (*func_t)(int);
 static const int op_reg[5] = {0,1,4,5,6};
-static const char* op_name[5] = {"ADD","OR","AND","SUB","XOR"};
+static inline const char* op_name_for(int i){
+    static const char* names[5] = {"ADD","OR","AND","SUB","XOR"};
+    return names[i];
+}
 #define NOPS 5
 #define NIMM 256
 #define NCAND (NOPS*NIMM)
@@ -19,8 +22,8 @@ static unsigned char *mk_buf(void){
     if(m==MAP_FAILED){ perror("mmap(PROT_EXEC) failed - W^X-hardened system?"); exit(1); }
     memcpy(m,code,sizeof(code)); return (unsigned char*)m;
 }
-static int run_candidate(unsigned char *mem,int op_idx,signed char imm,int x){
+static inline int run_candidate(unsigned char *mem,int op_idx,signed char imm,int x){
     mem[3] = 0xC0 | (op_reg[op_idx]<<3); mem[4] = (unsigned char)imm;
     return ((func_t)mem)(x);
 }
-static int target_xor15(int x){ return x ^ 0x0F; }
+static inline int target_xor15(int x){ return x ^ 0x0F; }
