@@ -58,4 +58,4 @@ The full runner fails on build or runtime errors, avoids requesting an executabl
 
 ## Research status
 
-See [`FINDINGS.md`](FINDINGS.md) for the claim-status ledger, what the regression tests support, and the remaining limits on interpretation.
+See [`RESULTS.md`](RESULTS.md) for measured outputs tied to a specific source snapshot and environment. See [`FINDINGS.md`](FINDINGS.md) for the claim-status ledger, what the regression tests support, and remaining limits on interpretation.
