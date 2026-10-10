@@ -1,4 +1,4 @@
-/* E2  B-clean, SEED-REUSE BUG FIXED.
+/* E2  Paired-budget search comparison over a declared finite candidate space.
    hidden target x^15 over a 1280-candidate space (5 ops x 256 imm8).
    16 train points / 64 disjoint held-out test points, drawn per seed from 0..255.
    hill-climb / annealing / random search, SAME candidate-evaluation budget, no early stop.
@@ -34,7 +34,7 @@ static void wilson(int k,int n,double*lo,double*hi){
 int main(void){
     unsigned char*mem=mk_buf(); long budgets[2]={300,3000}; int NS=40;
     const char*nm[3]={"hill-climb","annealing ","random    "};
-    printf("space=%d candidates; train=16, test=64 (disjoint); %d independent seeds per cell\n\n",NCAND,NS);
+    printf("space=%d candidates; train=16, test=64 (disjoint); %d seeds, paired across budgets\n\n",NCAND,NS);
     for(int bi=0;bi<2;bi++){ long B=budgets[bi];
         int solved[3]={0},overfit[3]={0}; double st[3]={0},se[3]={0};
         for(int s=0;s<NS;s++){
