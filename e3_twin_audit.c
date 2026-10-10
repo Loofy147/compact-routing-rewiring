@@ -31,15 +31,15 @@ int main(void){
     printf("TOTAL over 15 splits: groups=%d  twins(test-64)=%d  twins(anywhere)=%d\n\n",tg_total,tw_test,tw_full);
 
     printf("PART 2 (full-domain function identity over all 1280 candidates):\n");
-    static int used[NCAND]; memset(used,0,sizeof(used)); int hist[16]={0}; int add_sub_pairs=0, tgt_group=0;
+    static int used[NCAND]; memset(used,0,sizeof(used)); static int hist[NCAND+1]; memset(hist,0,sizeof(hist)); int add_sub_pairs=0, tgt_group=0;
     for(int c=0;c<NCAND;c++){ if(used[c])continue; int g[NCAND],gn=0; g[gn++]=c; used[c]=1;
         for(int d=c+1;d<NCAND;d++){ if(used[d])continue; if(!memcmp(full_out[c],full_out[d],sizeof(int)*256)){g[gn++]=d;used[d]=1;} }
-        if(gn<16)hist[gn]++;
+        hist[gn]++;
         for(int i=0;i<gn;i++) if(g[i]==tgt) tgt_group=gn;
         if(gn==2){ int a=g[0],b=g[1]; int oa=a/NIMM,ob=b/NIMM; int ia=(signed char)(a%NIMM-128), ib=(signed char)(b%NIMM-128);
             if(oa==0&&ob==3&&ia==-ib) add_sub_pairs++; }
         if(gn>2){ char buf[64]; printf("  group of %d:",gn); for(int i=0;i<gn;i++){nm(g[i],buf);printf(" %s",buf);} printf("\n"); } }
-    for(int i=1;i<16;i++) if(hist[i]) printf("  size %d: %d groups (%d candidates)\n",i,hist[i],i*hist[i]);
+    for(int i=1;i<NCAND+1;i++) if(hist[i]) printf("  size %d: %d groups (%d candidates)\n",i,hist[i],i*hist[i]);
     printf("  size-2 groups that are exactly {ADD k, SUB -k}: %d\n",add_sub_pairs);
     printf("  group size containing the target (XOR,15): %d  (1 = unique function in the space)\n",tgt_group);
     return 0; }
