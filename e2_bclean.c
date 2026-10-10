@@ -1,7 +1,7 @@
 /* E2  B-clean, SEED-REUSE BUG FIXED.
    hidden target x^15 over a 1280-candidate space (5 ops x 256 imm8).
    16 train points / 64 disjoint held-out test points, drawn per seed from 0..255.
-   hill-climb / annealing / random search, SAME evaluation budget, no early stop.
+   hill-climb / annealing / random search, SAME candidate-evaluation budget, no early stop.
    every (method,budget,seed) gets its own RNG seed -> budgets are independent replicates. */
 #include "common.h"
 static int fitness(unsigned char*mem,int op,signed char imm,int*set,int n){
@@ -10,15 +10,15 @@ typedef struct{int op; signed char imm; int err;} R;
 static R hill(unsigned char*mem,int*tr,int n,long B){
     int op=rand()%NOPS; signed char im=(signed char)(rand()%256-128); int err=fitness(mem,op,im,tr,n);
     R b={op,im,err};
-    for(long i=0;i<B;i++){ int no=op; signed char ni=im;
+    for(long i=1;i<B;i++){ int no=op; signed char ni=im;
         if(rand()%2) no=rand()%NOPS; else ni=(signed char)(im+(rand()%11-5));
         int ne=fitness(mem,no,ni,tr,n); if(ne<=err){op=no;im=ni;err=ne;}
         if(err<b.err){b.op=op;b.imm=im;b.err=err;} }
     return b; }
 static R anneal(unsigned char*mem,int*tr,int n,long B){
     int op=rand()%NOPS; signed char im=(signed char)(rand()%256-128); int err=fitness(mem,op,im,tr,n);
-    R b={op,im,err}; double T=50.0,Tm=0.05,cool=pow(Tm/T,1.0/(double)B);
-    for(long i=0;i<B;i++){ T*=cool; int no=op; signed char ni=im;
+    R b={op,im,err}; double T=50.0,Tm=0.05,cool=pow(Tm/T,1.0/(double)(B-1));
+    for(long i=1;i<B;i++){ T*=cool; int no=op; signed char ni=im;
         if(rand()%2) no=rand()%NOPS; else ni=(signed char)(im+(rand()%21-10));
         int ne=fitness(mem,no,ni,tr,n); double p=ne<=err?1.0:exp(-(ne-err)/T);
         if((double)rand()/RAND_MAX<p){op=no;im=ni;err=ne;}
