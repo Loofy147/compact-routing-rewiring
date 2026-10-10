@@ -1,0 +1,10 @@
+# Generated binaries and experiment output
+e1_selfmod
+e2_bclean
+e3_twin_audit
+e4_compact_state
+results_log.txt
+
+# Python
+__pycache__/
+*.py[cod]
