@@ -4,7 +4,7 @@
    Part 2: full-domain function-identity groups (which candidates compute the literal same function?). */
 #include "common.h"
 static int full_out[NCAND][256];
-static void nm(int c,char*buf){ sprintf(buf,"(%s,%d)",op_name[c/NIMM],(int)(signed char)(c%NIMM-128)); }
+static void nm(int c,char*buf){ sprintf(buf,"(%s,%d)",op_name_for(c/NIMM),(int)(signed char)(c%NIMM-128)); }
 int main(void){
     unsigned char*mem=mk_buf();
     for(int c=0;c<NCAND;c++) for(int x=0;x<256;x++) full_out[c][x]=run_candidate(mem,c/NIMM,(signed char)(c%NIMM-128),x);
