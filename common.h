@@ -14,7 +14,7 @@ static const char* op_name[5] = {"ADD","OR","AND","SUB","XOR"};
 #define NIMM 256
 #define NCAND (NOPS*NIMM)
 static unsigned char *mk_buf(void){
-    unsigned char code[] = {0x89,0xf8,0x83,0xc0,0x00,0xc3};
+    unsigned char code[] = {0x89,0xf8,0x83,0xc0,0x01,0xc3};
     void *m = mmap(NULL,sizeof(code),PROT_READ|PROT_WRITE|PROT_EXEC,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
     if(m==MAP_FAILED){ perror("mmap(PROT_EXEC) failed - W^X-hardened system?"); exit(1); }
     memcpy(m,code,sizeof(code)); return (unsigned char*)m;
