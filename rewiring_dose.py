@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-One-factor test of 'structure enters W_min(B,T)':
-start from the Prism (3-regular, 1D structure) and apply S degree-preserving
-double-edge swaps. n, degree (3), edge count (3n/2), representation, and the
-labeling-search budget are identical at every S. Only the amount of random
-rewiring changes.
-Part B: does a much stronger labeling search shrink the random-cubic run count?
+Paired test of 'structure enters W_min(B,T)':
+start from the Prism (3-regular, 1D structure) and progressively apply S
+degree-preserving double-edge swaps. Within a replicate, each higher-dose graph
+continues the same accepted-swap sequence; candidate-label search randomness is
+paired across doses. The experiment remains exploratory, not a proof of a
+minimum or a causal law.
+Part B: does local labeling improvement shrink the random-cubic run count?
 """
 import sys, random, math, time
 import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -20,7 +21,10 @@ def swap_rewire_doses(adj, doses, rng):
     graph. The returned count is the number of accepted swaps, not just the target.
     The finite proposal budget makes incomplete doses observable rather than hidden.
     """
-    requested = sorted(set(int(s) for s in doses))
+    raw_doses = list(doses)
+    if any(isinstance(s, bool) or not isinstance(s, (int, np.integer)) for s in raw_doses):
+        raise ValueError("swap doses must be non-negative integers")
+    requested = sorted(set(int(s) for s in raw_doses))
     if any(s < 0 for s in requested):
         raise ValueError("swap doses must be non-negative integers")
     if not requested:
