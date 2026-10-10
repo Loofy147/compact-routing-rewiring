@@ -2,7 +2,7 @@
    hidden target x^15 over a 1280-candidate space (5 ops x 256 imm8).
    16 train points / 64 disjoint held-out test points, drawn per seed from 0..255.
    hill-climb / annealing / random search, SAME candidate-evaluation budget, no early stop.
-   every (method,budget,seed) gets its own RNG seed -> budgets are independent replicates. */
+   every method/seed gets its own stream; budget comparisons reuse the same stream prefix. */
 #include "common.h"
 static int fitness(unsigned char*mem,int op,signed char imm,int*set,int n){
     int e=0; for(int i=0;i<n;i++){int d=run_candidate(mem,op,imm,set[i])-target_xor15(set[i]); e+=d<0?-d:d;} return e; }
@@ -42,9 +42,9 @@ int main(void){
             srand(9000+s); for(int i=255;i>0;i--){int j=rand()%(i+1);int t=dom[i];dom[i]=dom[j];dom[j]=t;}
             int*tr=dom,*te=dom+16;
             R r[3];
-            srand(1000003u*1+10007u*bi+s); r[0]=hill(mem,tr,16,B);
-            srand(1000003u*2+10007u*bi+s); r[1]=anneal(mem,tr,16,B);
-            srand(1000003u*3+10007u*bi+s); r[2]=rnd(mem,tr,16,B);
+            srand(1000003u*1+s); r[0]=hill(mem,tr,16,B);
+            srand(1000003u*2+s); r[1]=anneal(mem,tr,16,B);
+            srand(1000003u*3+s); r[2]=rnd(mem,tr,16,B);
             for(int m=0;m<3;m++){ int e=fitness(mem,r[m].op,r[m].imm,te,64);
                 st[m]+=r[m].err; se[m]+=e; if(r[m].err==0){solved[m]++; if(e>0)overfit[m]++;} } }
         printf("budget=%ld evaluations per method\n",B);
