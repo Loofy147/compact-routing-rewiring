@@ -26,7 +26,7 @@ int main(void){
         const char*w = bd ? "list-hybrid" : "base-only";
         if(bd && mask<best){best=mask;w="mask-hybrid";}
         if(table<best){best=table;w="full-table";}
-        printf("%s\n  best 1-op base (%s,%d) disagrees on %d/256, output needs %d bits\n",tn[ti],op_name[bo],(int)bi,bd,ob);
+        printf("%s\n  best 1-op base (%s,%d) disagrees on %d/256, output needs %d bits\n",tn[ti],op_name_for(bo),(int)bi,bd,ob);
         printf("  bits: narrow-alone=%ld (error unless disagree=0)  list-hybrid=%ld  mask-hybrid=%ld  full-table=%ld (offset metadata=%d bits)\n",narrow,list,mask,table,offset_bits);
         printf("  adaptive min = %ld bits via [%s]  (%.1f%% vs full table)\n\n",best,w,100.0*(1.0-(double)best/(double)table)); }
     return 0; }
