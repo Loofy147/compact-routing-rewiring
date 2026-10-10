@@ -46,7 +46,6 @@ These tracks share a concern with compact representations and inference, but the
 ## Open work
 
 - Expand graph replicates and report uncertainty intervals for topology and rewiring comparisons.
-- Expand graph replicates and report uncertainty intervals for topology and rewiring comparisons.
 - Search target labelings with independent optimization methods and report best-known upper bounds rather than treating local-search results as minima.
 - For simulated annealing, budget length changes the cooling schedule; its paired random stream does not make the 300- and 3,000-evaluation trajectories nested. Report budget effects as empirical, with paired-seed uncertainty.
 - Separate lookup probes, rank adjustment, stored metadata, and physical byte counts in future state/latency measurements.
