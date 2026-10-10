@@ -1,49 +1,61 @@
 # Compact Routing and Rewiring Experiments
 
-Research code exploring how graph structure affects compact target-indexed routing policies, and how search methods behave when recovering a hidden operation from examples.
+This repository contains two related-but-distinct exploratory tracks: graph-based compact routing, and small finite-domain experiments about recovering/representing operations. The code is research/prototype material, not a production routing library or a security boundary.
 
-## Contents
+## 1. Graph-routing experiments
 
-- `routing_frontier.py` — compares next-hop policy state across tree, cubic, prism, MST, and Gabriel graph topologies; evaluates lossy policies under run budgets.
-- `rewiring_dose.py` — studies degree-preserving edge rewiring and labeling-search quality.
-- `e0_layers.sh` — demonstrates an operation across source, bytecode, assembly, and machine-code layers.
-- `e1_selfmod.c` — demonstrates modifying a small x86-64 function in executable memory.
-- `e2_bclean.c` — compares hill-climbing, annealing, and random search with independent per-cell seeds.
-- `e3_twin_audit.c` — audits train-set-indistinguishable candidates and full-domain function identities.
-- `e4_compact_state.c` — compares compact base-plus-patch representations with full lookup tables.
-- `common.h` — shared C harness for the machine-code experiments.
-- `run_all.sh` — builds/runs the C experiments and Python analyses, recording output in `results_log.txt`.
+- `routing_frontier.py` compares next-hop policy representations on bounded-degree trees, random cubic graphs, prism graphs, Euclidean MSTs, and Gabriel graphs.
+- `rewiring_dose.py` applies degree-preserving double-edge swaps to a prism graph and compares heuristic labeling search with a local improvement phase.
+
+For node (u) and target (t), an allowed next hop is any neighbor that decreases shortest-path distance to (t) by one. Once a target labeling is selected, the code groups consecutive target ranks into runs whose allowed-port masks have a nonempty intersection. The greedy segmentation is optimal for that fixed sequence/order; it does **not** prove that the selected target labeling is globally optimal.
+
+### Interpret the outputs carefully
+
+- The labeling search tests a limited family of candidate orders. Its run counts are attainable upper bounds on the best possible state for the studied graph, not proofs of a minimum over all labelings.
+- `part1` reports payload estimates for run-start ranks plus port codes versus a full next-hop table. It excludes run-count headers, the global node/target labeling map, and some runtime bookkeeping.
+- `part2` uses a shared, conservative port width derived from the maximum degree across the graph family being compared. Its per-node budget is an upper-bound model for run starts, ports, and the run count; it does not claim a compiler/runtime-specific byte count. Runtime rank adjustment for omitting the current node from its own target sequence is not included in the probe estimate.
+- The lossy frontier's route success and stretch are measured on a fixed sample of source-target pairs for each selected graph. They are not universal guarantees.
+- Rewiring doses within each replicate are snapshots from the same accepted-swap sequence, and the labeling-search randomness is paired across doses. The program reports accepted swaps, so incomplete doses are visible. This improves the comparison design but does not turn the experiment into a theorem or eliminate graph-sampling uncertainty.
+
+## 2. Finite-domain operation experiments
+
+- `e0_layers.sh` displays one arithmetic function at source, bytecode, assembly, and machine-code layers.
+- `e1_selfmod.c` changes instruction bytes in a tiny x86-64 function.
+- `e2_bclean.c` compares hill climbing, simulated annealing, and random search over a declared set of 1,280 candidate operations. Each method/budget/seed now receives the same number of candidate evaluations.
+- `e3_twin_audit.c` exhaustively groups candidates by behavior on train points, held-out points, and the full declared 256-input domain.
+- `e4_compact_state.c` compares a one-operation base with exact patches and a full table for three fixed targets. Patch output values use range offsets, and the lower offset is included in the bit estimate. Fixed schema/header costs remain outside this idealized payload comparison.
+- `common.h` contains the shared x86-64 executable-memory harness.
+
+These experiments establish properties only inside their declared candidate classes and finite input domains. They do not establish a general method for reverse engineering arbitrary programs.
 
 ## Requirements
 
-- Linux on x86-64 for the executable-memory C experiments.
-- GCC and `objdump` (usually provided by `binutils`).
 - Python 3.9+ and NumPy.
-- An environment that permits writable-and-executable `mmap` pages for `e1`–`e4`; hardened systems may prohibit this.
+- Linux on x86-64, GCC, and `objdump` for the complete suite.
+- Permission to create writable-and-executable (`RWX`) `mmap` pages for `e1`–`e4`. Hardened systems may prohibit this; the suite will fail rather than silently claim success.
 
-Install the Python dependency with:
+Install the Python dependency:
 
 ```sh
 python3 -m pip install -r requirements.txt
 ```
 
-## Run
+## Verify and run
 
-Run the complete suite from the repository directory:
+Run the fast regression tests:
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+Run the complete (CPU-intensive) experimental suite:
 
 ```sh
 ./run_all.sh
 ```
 
-Or run an individual Python experiment:
+The full runner fails on build or runtime errors, avoids requesting an executable stack, and writes the reproduction output to `results_log.txt`. Generated logs and binaries are not committed. A GitHub Actions workflow runs the Python regression tests and performs C syntax checks; it does not execute the RWX demonstrations.
 
-```sh
-python3 routing_frontier.py
-python3 rewiring_dose.py
-```
+## Research status
 
-The complete suite includes CPU-intensive graph experiments, particularly the rewiring dose-response run. Results depend on the platform and toolchain. `run_all.sh` writes a local `results_log.txt`; that generated log is intentionally not tracked.
-
-## Notes
-
-These are exploratory experiments, not a production routing library or a security boundary. The generated machine-code demos intentionally allocate executable memory and are platform-specific. The archive did not include the `FINDINGS.md` file referenced in the original `run_all.sh` comment; no findings document is assumed by this repository README.
+See [`FINDINGS.md`](FINDINGS.md) for the claim-status ledger, what the regression tests support, and the remaining limits on interpretation.
