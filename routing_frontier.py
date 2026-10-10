@@ -43,8 +43,13 @@ def gen_tree3(n, rng):
     return [sorted(a) for a in adj]
 
 def gen_cubic(n, rng):
-    """uniform-ish random 3-regular simple connected graph (pairing model)"""
-    assert n % 2 == 0
+    """Generate a simple connected 3-regular graph by rejection sampling.
+
+    This generator is defined only for even n >= 4. Reject invalid inputs
+    explicitly rather than allowing an impossible instance to loop forever.
+    """
+    if n < 4 or n % 2:
+        raise ValueError("gen_cubic requires an even n >= 4")
     while True:
         stubs = [i for i in range(n) for _ in range(3)]
         rng.shuffle(stubs)
@@ -58,7 +63,9 @@ def gen_cubic(n, rng):
             if connected(A): return A
 
 def gen_prism(n):
-    """circular ladder: 3-regular but with low-dimensional (1D) structure"""
+    """Generate an n-vertex circular ladder (3-regular prism graph)."""
+    if n < 6 or n % 2:
+        raise ValueError("gen_prism requires an even n >= 6")
     m = n // 2; adj = [set() for _ in range(n)]
     for i in range(m):
         for s in (0, 1):
@@ -68,7 +75,9 @@ def gen_prism(n):
     return [sorted(s) for s in adj]
 
 def gen_geometric(n, rng):
-    """returns (MST, Gabriel) over the same random points in the unit square"""
+    """Return the Euclidean MST and Gabriel graph over shared random points."""
+    if n < 2:
+        raise ValueError("gen_geometric requires n >= 2")
     P = np.array([(rng.random(), rng.random()) for _ in range(n)])
     G = P @ P.T; sq = np.diag(G).copy()
     idx = np.arange(n)
@@ -262,8 +271,9 @@ def make_topologies(n, rng, rep):
 
 def part1():
     print("=== PART 1: EXACT next-hop routing  (state needed vs n, per topology) ===")
-    print("runs = intervals of target-labels per node (upper bound: best of ~17 labelings, same set for all)")
-    hdr = f"{'n':>4} {'topology':<8} {'edges':>5} {'maxdeg':>6} {'runs/node mean (range)':>26} {'max':>5} {'rand-label mean':>15} {'bits/node exact':>16} {'bits/node full':>15} {'comp/full':>9} {'probes/hop':>10}"
+    print("run counts are achievable exact policies for the selected labeling, not proven minima")
+    print("label search evaluates the same candidate families; bit figures are payload estimates")
+    hdr = f"{'n':>4} {'topology':<8} {'edges':>5} {'maxdeg':>6} {'runs/node mean (range)':>26} {'max':>5} {'rand-label mean':>15} {'run payload bits/node est.':>27} {'table payload bits/node':>25} {'comp/full':>9} {'probes/hop':>10}"
     print(hdr)
     rng = random.Random(2026)
     for n in (64, 128, 256, 512):
@@ -277,11 +287,14 @@ def part1():
             mean = sum(means)/len(means); mx = max(a['mx'] for a in L)
             rm = sum(a['randmean'] for a in L)/len(L)
             md = max(a['maxdeg'] for a in L); e = sum(a['edges'] for a in L)/len(L)
-            pb = max(1, math.ceil(math.log2(md))); ib = math.ceil(math.log2(n))
+            pb = max(1, math.ceil(math.log2(md)))
+            ib = max(1, math.ceil(math.log2(n-1)))
+            # Payload-only estimate: each run stores a start rank and one port.
+            # The run-count header and global label-map storage are excluded.
             comp = mean*(ib+pb); full = (n-1)*pb
             probes = math.ceil(math.log2(mx+1))
             rng_s = f"{mean:6.2f} ({min(means):.1f}-{max(means):.1f})"
-            print(f"{n:>4} {name:<8} {e:>5.0f} {md:>6} {rng_s:>26} {mx:>5} {rm:>15.1f} {comp:>16.0f} {full:>15.0f} {comp/full:>9.3f} {probes:>10}")
+            print(f"{n:>4} {name:<8} {e:>5.0f} {md:>6} {rng_s:>26} {mx:>5} {rm:>15.1f} {comp:>27.0f} {full:>25.0f} {comp/full:>9.3f} {probes:>10}")
         print()
 
 def part2(n=256, npairs=1500):
@@ -289,6 +302,9 @@ def part2(n=256, npairs=1500):
     rng = random.Random(99)
     topo = make_topologies(n, rng, 0)
     names = ['Tree3', 'MST', 'Cubic', 'Prism', 'Gabriel']
+    max_degree = max(len(neighbors) for graph in topo.values() for neighbors in graph)
+    port_bits = max(1, math.ceil(math.log2(max_degree)))
+    label_bits = max(1, math.ceil(math.log2(n-1)))
     pairs = []
     while len(pairs) < npairs:
         s, t = rng.randrange(n), rng.randrange(n)
@@ -299,17 +315,21 @@ def part2(n=256, npairs=1500):
         a['data'] = node_data(a['adj'], a['allowed'], a['order']); info[nm] = a
         print(f"  {nm:<8} edges={a['edges']:>4} maxdeg={a['maxdeg']} best-labeling={a['name']:<16} exact needs max {a['mx']} runs (mean {a['mean']:.2f})")
     rs = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64]
-    ib = math.ceil(math.log2(n))
-    print(f"\n r  B(bits/node, 2-bit ports) | per-hop validity % / route-success % / mean stretch (success only)")
+    print(f"\n r  B(bits/node; {port_bits}-bit ports) | per-hop validity % / route-success % / mean stretch (success only)")
+    print(f"Bit model: {label_bits} bits/run-start rank over n-1 targets; {port_bits} bits/port "
+          f"(shared safe width from max degree {max_degree}); ceil(log2(r+1)) bits for run count.")
+    print("This is a conservative per-node budget bound; it excludes global labeling metadata and runtime rank-adjustment work.")
     print(f"{'':>3}{'':>29}| " + " | ".join(f"{nm:^22}" for nm in names))
     for r in rs:
+        run_count_bits = max(1, math.ceil(math.log2(r+1)))
+        budget_bits = r*(label_bits+port_bits) + run_count_bits
         cells = []
         for nm in names:
             a = info[nm]
             nxt = build_policy(a['adj'], a['allowed'], a['data'], r)
             v, s, st = evaluate(nxt, a['D'], pairs)
             cells.append(f"{100*v:5.1f}/{100*s:5.1f}/{st:5.2f}   ")
-        print(f"{r:>3} {r*(ib+2)+2:>28} | " + " | ".join(cells))
+        print(f"{r:>3} {budget_bits:>28} | " + " | ".join(cells))
 
 if __name__ == '__main__':
     t0 = time.time()

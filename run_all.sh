@@ -1,12 +1,35 @@
-#!/bin/sh
-# Reproduce every number in FINDINGS.md.  Needs: x86-64 Linux, gcc, python3+numpy, executable mmap allowed.
-cd "$(dirname "$0")"
-LOG=results_log.txt; : > $LOG
-say(){ printf '\n##### %s\n' "$1" | tee -a $LOG; }
-{ echo "env: $(uname -sm) | $(gcc --version | head -1) | $(python3 --version) | numpy $(python3 -c 'import numpy;print(numpy.__version__)')"; } | tee -a $LOG
-for e in e1_selfmod e2_bclean e3_twin_audit e4_compact_state; do
-  say "$e"; gcc -O2 -z execstack -o $e $e.c -lm && ./$e | tee -a $LOG
+#!/usr/bin/env bash
+# Run the complete experiment suite, fail on any build/runtime error, and log output.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
+LOG="$PWD/results_log.txt"
+BUILD_DIR="$(mktemp -d)"
+trap 'rm -rf "$BUILD_DIR"' EXIT
+: > "$LOG"
+
+printf 'env: %s | gcc %s | %s | numpy %s\n' \
+  "$(uname -sm)" \
+  "$(gcc -dumpfullversion -dumpversion)" \
+  "$(python3 --version 2>&1)" \
+  "$(python3 -c 'import numpy; print(numpy.__version__)')" | tee -a "$LOG"
+
+run_logged() {
+  local label="$1"
+  shift
+  printf '\n##### %s\n' "$label" | tee -a "$LOG"
+  "$@" 2>&1 | tee -a "$LOG"
+}
+
+# These demonstrations intentionally use writable+executable mmap pages.
+# We do not request an executable stack; the code pages themselves are RWX.
+for experiment in e1_selfmod e2_bclean e3_twin_audit e4_compact_state; do
+  run_logged "build $experiment" gcc -O2 -Wall -Wextra -o "$BUILD_DIR/$experiment" "$experiment.c" -lm
+  run_logged "$experiment" "$BUILD_DIR/$experiment"
 done
-say "e0_layers"; ./e0_layers.sh 2>&1 | tee -a $LOG
-say "e5a routing_frontier.py (exact state vs n; lossy frontier)"; python3 routing_frontier.py 2>&1 | tee -a $LOG
-say "e5b rewiring_dose.py (one-factor structure test; labeling-search stress)"; python3 rewiring_dose.py 2>&1 | tee -a $LOG
+
+run_logged "e0_layers" ./e0_layers.sh
+run_logged "routing_frontier.py (run payload vs table; lossy frontier)" python3 routing_frontier.py
+run_logged "rewiring_dose.py (paired rewiring; local-label improvement)" python3 rewiring_dose.py
+
+printf '\nComplete. Reproduction log: %s\n' "$LOG" | tee -a "$LOG"

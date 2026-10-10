@@ -1,5 +1,6 @@
 /* E4  compact target-oblivious state: narrow 1-op base + exact patches vs full table, three targets.
-   exhaustive best 1-op fit over the full 256-point domain (not a sampled search). */
+   Exhaustive best 1-op fit over 256 inputs. Output patches use target-output offsets;
+   the lower offset is counted in the bit estimate. Fixed schema/header costs are excluded. */
 #include "common.h"
 static int T1(int x){return x^0x0F;} static int T2(int x){return (x^0x0F)+5;} static int T3t[256];
 int main(void){
@@ -14,9 +15,18 @@ int main(void){
             if(d<bd){bd=d;bo=op;bi=im;} }
         int lo=1<<30,hi=-(1<<30); for(int x=0;x<256;x++){int w=ti==2?T3t[x]:tf[ti](x); if(w<lo)lo=w; if(w>hi)hi=w;}
         int ob=1; while((1<<ob)<(hi-lo+1)) ob++;
-        long narrow=11, list=narrow+(long)bd*(8+ob), mask=narrow+256+(long)bd*ob, table=256L*ob;
-        long best=list; const char*w="list-hybrid"; if(mask<best){best=mask;w="mask-hybrid";} if(table<best){best=table;w="full-table";}
-        printf("%s\n  best 1-op base (%s,%d) disagrees on %d/256, output needs %d bits\n",tn[ti],op_name[bo],(int)bi,bd,ob);
-        printf("  bits: narrow-alone=%ld (error unless disagree=0)  list-hybrid=%ld  mask-hybrid=%ld  full-table=%ld\n",narrow,list,mask,table);
+        int offset_bits = lo > 0 ? (int)ceil(log2((double)lo + 1.0)) : 0;
+        long narrow=11;
+        /* Store patched outputs as (target_output - lo), requiring offset_bits
+           to encode lo. If bd==0, the base already computes the whole target. */
+        long list = bd ? narrow + offset_bits + (long)bd*(8+ob) : narrow;
+        long mask = bd ? narrow + offset_bits + 256 + (long)bd*ob : narrow;
+        long table = offset_bits + 256L*ob;
+        long best = bd ? list : narrow;
+        const char*w = bd ? "list-hybrid" : "base-only";
+        if(bd && mask<best){best=mask;w="mask-hybrid";}
+        if(table<best){best=table;w="full-table";}
+        printf("%s\n  best 1-op base (%s,%d) disagrees on %d/256, output needs %d bits\n",tn[ti],op_name_for(bo),(int)bi,bd,ob);
+        printf("  bits: narrow-alone=%ld (error unless disagree=0)  list-hybrid=%ld  mask-hybrid=%ld  full-table=%ld (offset metadata=%d bits)\n",narrow,list,mask,table,offset_bits);
         printf("  adaptive min = %ld bits via [%s]  (%.1f%% vs full table)\n\n",best,w,100.0*(1.0-(double)best/(double)table)); }
     return 0; }
